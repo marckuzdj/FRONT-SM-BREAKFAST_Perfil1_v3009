@@ -548,6 +548,8 @@
           }
           
           cacheDadosEcosistema = dados.data;
+          normalizarPayloadCompacto(cacheDadosEcosistema);
+          
           barra.style.width = "100%";
           barra.style.background = "var(--status-green)";
           terminal.innerHTML += `[${new Date().toLocaleTimeString()}] <span style="color: #00E676;">[SUCESSO]</span> Dados estruturais consolidados in RAM.<br>`;
@@ -1465,6 +1467,31 @@ function buscarUfPorTexto() {
       document.getElementById("modal-logistica-detalhe").style.display = "flex";
     }
 
+    // 🔄 DESCOMPACTADOR EM RAM: Restaura as chaves completas no navegador mantendo o tráfego ultraleve
+    function normalizarPayloadCompacto(listaUfs) {
+      const expandirItem = c => ({
+        romaneio: c.r || c.romaneio || "",
+        transp: c.t || c.transp || "Não Informado",
+        pedidos: c.p !== undefined ? c.p : (c.pedidos || 0),
+        intercorrencia: c.i || c.intercorrencia || "",
+        dt_import: c.q || c.dt_import || "",
+        dispatch: c.d || c.dispatch || "Aguardando"
+      });
+
+      listaUfs.forEach(uf => {
+        const da = uf.detalhes_analiticos;
+        if (!da) return;
+        ["dia", "ontem", "backlog"].forEach(periodo => {
+          if (da[periodo]) {
+            ["concluidos", "parciais", "pendentes"].forEach(status => {
+              if (Array.isArray(da[periodo][status])) {
+                da[periodo][status] = da[periodo][status].map(expandirItem);
+              }
+            });
+          }
+        });
+      });
+    }
 
     
   </script>
