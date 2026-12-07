@@ -484,6 +484,16 @@
     
   <script>
 
+    // 🔄 HELPER UNIVERSAL: Lê o item independente de estar compactado (r,t,p...) ou expandido (romaneio,transp...)
+    const lerItem = c => ({
+      romaneio: c.romaneio || c.r || "Sem ID",
+      transp: c.transp || c.t || "Não Informado",
+      pedidos: c.pedidos !== undefined ? c.pedidos : (c.p || 0),
+      intercorrencia: c.intercorrencia || c.i || "Nenhuma ocorrência",
+      dt_import: c.dt_import || c.q || "Sem registro",
+      dispatch: c.dispatch || c.d || "Aguardando"
+    });
+    
     // =========================================================================
     // 💾 CACHE DO ECOSSISTEMA & DICIONÁRIO GEOGRÁFICO (ESCOPO GLOBAL RAM)
     // =========================================================================
@@ -863,7 +873,8 @@
       if (!ufAlvo) return;
 
       const da = ufAlvo.detalhes_analiticos || {};
-      const listaFrotas = da[tipoPeriodo] ? da[tipoPeriodo][categoriaStatus] || [] : [];
+      const listaBruta = da[tipoPeriodo] ? da[tipoPeriodo][categoriaStatus] || [] : [];
+      const listaFrotas = listaBruta.map(lerItem);
 
       document.getElementById("modal-logistica-titulo").innerText = `DETALHE OPERACIONAL: ${ufAlvo.nome_estado} (${ufSigla}) -> ${tipoPeriodo.toUpperCase()} / ${categoriaStatus.toUpperCase()}`;
       const caixaConteudo = document.getElementById("modal-logistica-conteudo");
@@ -913,7 +924,7 @@
 
       const da = ufAlvo.detalhes_analiticos || {};
       const subBalde = da[tipoPeriodo] || { concluidos: [], parciais: [], pendentes: [] };
-      const todasCargas = [...subBalde.concluidos, ...subBalde.parciais, ...subBalde.pendentes];
+      const todasCargas = [...subBalde.concluidos, ...subBalde.parciais, ...subBalde.pendentes].map(lerItem);
       
       const frotasRetidas = todasCargas.filter(c => !c.dispatch || c.dispatch === "Aguardando" || c.dispatch.toString().trim() === "");
 
@@ -1137,7 +1148,8 @@ function buscarUfPorTexto() {
         const backlogUf = da.backlog || { concluidos: [], parciais: [], pendentes: [] };
         
         // 🎯 CRITÉRIO PURIFICADO: Une estritamente os baldes de PARCIAIS e PENDENTES (O atraso real)
-        const frotasGargaloBacklog = [...backlogUf.parciais, ...backlogUf.pendentes];
+        const frotasGargaloBacklog = [...backlogUf.parciais, ...backlogUf.pendentes].map(lerItem);
+
 
         frotasGargaloBacklog.forEach(c => {
           let idRom = c.romaneio ? c.romaneio.toString().trim().toUpperCase() : "";
@@ -1359,10 +1371,11 @@ function buscarUfPorTexto() {
       let menorDataTexto = "";
       let maiorDataTexto = "";
 
+// ✅ DEPOIS (Descompacta cada item em RAM antes de somar pedidos e datas):
       cacheDadosEcosistema.forEach(uf => {
         const da = uf.detalhes_analiticos || {};
         const backlogUf = da.backlog || { concluidos: [], parciais: [], pendentes: [] };
-        const frotasAtrasadas = [...backlogUf.parciais, ...backlogUf.pendentes];
+        const frotasAtrasadas = [...backlogUf.parciais, ...backlogUf.pendentes].map(lerItem);
 
         frotasAtrasadas.forEach(c => {
           let idRom = c.romaneio ? c.romaneio.toString().trim().toUpperCase() : "";
